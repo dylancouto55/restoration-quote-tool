@@ -145,6 +145,27 @@
     .street-view-container { margin-top: 10px; border-radius: 10px; overflow: hidden; display: none; }
     .street-view-container.show { display: block; }
     .street-view-container img { width: 100%; height: auto; display: block; border-radius: 10px; }
+
+    /* SplashQuote: trace-to-measure on a satellite map */
+    .measure-btn { width: 100%; padding: 10px 12px; margin-top: 2px; background: transparent; border: 1px solid var(--accent); color: var(--accent); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .measure-btn:hover { background: var(--accent); color: white; }
+    .quote-side .card.measure-panel { display: none; }
+    .quote-side .card.measure-panel.show { display: block; }
+    .quote-side.measuring > .card:not(.measure-panel) { display: none !important; }
+    .measure-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .quote-side .card .measure-head h2 { margin-bottom: 0; }
+    .measure-close { background: none; border: none; color: var(--muted); font-size: 28px; line-height: 1; cursor: pointer; padding: 0 4px; }
+    .measure-hint { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+    #measureSearchWrap { margin-bottom: 10px; }
+    #measureSearchWrap gmp-place-autocomplete { width: 100%; display: block; }
+    #measureMap { height: min(62vh, 560px); min-height: 340px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--panel-2); }
+    #measureReadout { margin: 12px 0; padding: 14px; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 10px; text-align: center; font-size: 19px; font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; }
+    .measure-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .measure-actions .m-btn.wide { grid-column: 1 / -1; }
+    .m-btn { padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+    .m-btn:hover { border-color: var(--accent); }
+    .m-btn.primary { background: var(--good); color: #0a1f0e; border-color: var(--good); }
+    .m-btn.primary:hover { background: #6ee395; }
   </style>
 </head>
 <body>
@@ -174,7 +195,26 @@
 
   <div class="layout">
     <!-- LEFT: Quote Form -->
-    <div class="quote-side">
+    <div class="quote-side" id="quoteSide">
+      <!-- SplashQuote measure panel (hidden until a Measure button is tapped) -->
+      <div class="card measure-panel" id="measurePanel">
+        <div class="measure-head">
+          <h2 id="measureTitle">💦 SplashQuote</h2>
+          <button type="button" class="measure-close" id="measureCloseBtn" aria-label="Close">×</button>
+        </div>
+        <div class="measure-hint" id="measureHint"></div>
+        <div id="measureSearchWrap"></div>
+        <div id="measureMap"></div>
+        <div id="measureReadout">Loading satellite map…</div>
+        <div class="measure-actions">
+          <button type="button" class="m-btn wide" id="measureNewRunBtn" style="display:none">➕ Add another run</button>
+          <button type="button" class="m-btn" id="measureUndoBtn">↩ Undo point</button>
+          <button type="button" class="m-btn" id="measureClearBtn">✕ Clear</button>
+          <button type="button" class="m-btn" id="measureCancelBtn">Cancel</button>
+          <button type="button" class="m-btn primary" id="measureApplyBtn">Use this area</button>
+        </div>
+      </div>
+
       <!-- Address Lookup -->
       <div class="card">
         <h2>Property</h2>
@@ -203,6 +243,7 @@
             <div class="field"><label for="house_sqft">Living Sq Ft</label><div class="input-wrap has-suffix"><input type="number" id="house_sqft" value="2000" min="0" step="50" /><span class="suffix">sq ft</span></div></div>
             <div class="field"><label for="house_stories">Stories</label><select id="house_stories"><option value="1" selected>1 Story</option><option value="1.5">1.5 Story</option><option value="2">2 Story</option><option value="3">3 Story</option></select></div>
           </div>
+          <div class="field"><button type="button" class="measure-btn" data-measure-input="house_sqft" data-mode="house" data-label="House">📐 Measure house with SplashQuote</button></div>
           <div class="field"><label>Wash Level</label><div class="preset-row" data-service="house"><button type="button" class="preset" data-level="basic">Basic</button><button type="button" class="preset active" data-level="standard">Standard</button><button type="button" class="preset" data-level="premium">Premium</button></div></div>
         </div>
 
@@ -210,6 +251,7 @@
         <div class="service-detail" id="detail-driveway">
           <h3>Driveway / Concrete</h3>
           <div class="field"><label for="driveway_sqft">Square Footage</label><div class="input-wrap has-suffix"><input type="number" id="driveway_sqft" value="600" min="0" step="50" /><span class="suffix">sq ft</span></div></div>
+          <div class="field"><button type="button" class="measure-btn" data-measure-input="driveway_sqft" data-mode="area" data-label="Driveway">📐 Measure with SplashQuote</button></div>
           <div class="field"><label>Surface Condition</label><div class="preset-row" data-service="driveway"><button type="button" class="preset" data-level="light">Light Dirt</button><button type="button" class="preset active" data-level="standard">Moderate</button><button type="button" class="preset" data-level="heavy">Heavy Stains</button></div></div>
         </div>
 
@@ -217,6 +259,7 @@
         <div class="service-detail" id="detail-roof">
           <h3>Roof Wash</h3>
           <div class="field"><label for="roof_sqft">Roof Sq Ft</label><div class="input-wrap has-suffix"><input type="number" id="roof_sqft" value="1800" min="0" step="50" /><span class="suffix">sq ft</span></div></div>
+          <div class="field"><button type="button" class="measure-btn" data-measure-input="roof_sqft" data-mode="area" data-label="Roof">📐 Measure with SplashQuote</button></div>
           <div class="field"><label>Algae Level</label><div class="preset-row" data-service="roof"><button type="button" class="preset" data-level="light">Light</button><button type="button" class="preset active" data-level="standard">Moderate</button><button type="button" class="preset" data-level="heavy">Heavy</button></div></div>
         </div>
 
@@ -224,6 +267,7 @@
         <div class="service-detail" id="detail-gutters">
           <h3>Gutters</h3>
           <div class="field"><label for="gutter_lnft">Linear Footage</label><div class="input-wrap has-suffix"><input type="number" id="gutter_lnft" value="120" min="0" step="10" /><span class="suffix">ln ft</span></div></div>
+          <div class="field"><button type="button" class="measure-btn" data-measure-input="gutter_lnft" data-mode="line" data-label="Gutters" data-noun="gutter">📐 Measure with SplashQuote</button></div>
           <div class="field"><label>Service Type</label><div class="preset-row" data-service="gutters"><button type="button" class="preset active" data-level="cleaning">Cleaning Out</button><button type="button" class="preset" data-level="brightening">Ext Brightening</button><button type="button" class="preset" data-level="both">Both</button></div></div>
         </div>
 
@@ -248,6 +292,7 @@
         <div class="service-detail" id="detail-gutter_guards">
           <h3>Gutter Guards</h3>
           <div class="field"><label for="guard_lnft">Linear Footage</label><div class="input-wrap has-suffix"><input type="number" id="guard_lnft" value="120" min="0" step="10" /><span class="suffix">ln ft</span></div></div>
+          <div class="field"><button type="button" class="measure-btn" data-measure-input="guard_lnft" data-mode="line" data-label="Gutter Guards" data-noun="gutter">📐 Measure with SplashQuote</button></div>
           <div class="field"><label>Guard Type</label><div class="preset-row" data-service="gutter_guards"><button type="button" class="preset" data-level="mesh">Mesh Screen</button><button type="button" class="preset active" data-level="micro_mesh">Micro-Mesh</button><button type="button" class="preset" data-level="solid">Solid Cover</button></div></div>
         </div>
 
@@ -255,6 +300,7 @@
         <div class="service-detail" id="detail-christmas_lights">
           <h3>Christmas Lights</h3>
           <div class="field"><label for="xmas_lnft">Roofline Linear Footage</label><div class="input-wrap has-suffix"><input type="number" id="xmas_lnft" value="100" min="0" step="10" /><span class="suffix">ln ft</span></div></div>
+          <div class="field"><button type="button" class="measure-btn" data-measure-input="xmas_lnft" data-mode="line" data-label="Christmas Lights" data-noun="roofline">📐 Measure with SplashQuote</button></div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
             <div class="field"><label for="xmas_trees">Trees</label><input type="number" id="xmas_trees" value="0" min="0" step="1" /></div>
             <div class="field"><label for="xmas_bushes">Bushes</label><input type="number" id="xmas_bushes" value="0" min="0" step="1" /></div>
@@ -266,6 +312,7 @@
         <div class="service-detail" id="detail-permanent_lights">
           <h3>Permanent Lights</h3>
           <div class="field"><label for="perm_lnft">Roofline Linear Footage</label><div class="input-wrap has-suffix"><input type="number" id="perm_lnft" value="100" min="0" step="10" /><span class="suffix">ln ft</span></div></div>
+          <div class="field"><button type="button" class="measure-btn" data-measure-input="perm_lnft" data-mode="line" data-label="Permanent Lights" data-noun="roofline">📐 Measure with SplashQuote</button></div>
           <div class="field"><label>Mounting</label><div class="preset-row" data-service="permanent_lights"><button type="button" class="preset" data-level="no_track">Without Tracks</button><button type="button" class="preset active" data-level="track">With Tracks</button></div></div>
         </div>
       </div>
@@ -293,7 +340,7 @@
     <!-- RIGHT: Settings Sidebar -->
     <div class="settings-side" id="settingsPanel">
       <h2>Live Rate Adjustments</h2>
-      <div class="field hint" style="margin-bottom:16px;font-size:11px;color:var(--muted);">Changes here are temporary â they only affect this quote. Your saved config stays untouched.</div>
+      <div class="field hint" style="margin-bottom:16px;font-size:11px;color:var(--muted);">Changes here are temporary. They only affect this quote. Your saved config stays untouched.</div>
 
       <button class="reset-btn" id="resetBtn">Reset All to Saved Defaults</button>
 
@@ -439,12 +486,14 @@ function tryLogin() {
 // ===== Config =====
 let CONFIG = null;
 let SAVED_CONFIG = null; // original from server
+let MAPS_KEY = '';        // browser Maps key, served by /api/settings
 
 async function loadConfig() {
   try {
     const r = await fetch('/api/settings');
     if (r.ok) {
       const data = await r.json();
+      if (data.maps_key) MAPS_KEY = data.maps_key;
       if (data.config && data.config.services) {
         CONFIG = JSON.parse(JSON.stringify(data.config));
         SAVED_CONFIG = JSON.parse(JSON.stringify(data.config));
@@ -583,13 +632,13 @@ document.querySelectorAll('.settings-side input[type="number"]').forEach(inp => 
 
 // ===== Services =====
 const services = [
-  { id:'house_wash', icon:'ð ', title:'House Wash', desc:'Soft wash siding & trim' },
-  { id:'driveway', icon:'ð£ï¸', title:'Driveway', desc:'Concrete & walkways' },
-  { id:'roof', icon:'ðï¸', title:'Roof Wash', desc:'Black streaks & algae' },
-  { id:'gutters', icon:'ðª£', title:'Gutters', desc:'Clean out & brightening' },
-  { id:'junk', icon:'ðï¸', title:'Junk Removal', desc:'Hauling & disposal' },
-  { id:'window_cleaning', icon:'ðª', title:'Windows', desc:'Interior & exterior' },
-  { id:'gutter_guards', icon:'ð¡ï¸', title:'Gutter Guards', desc:'Guard installation' },
+  { id:'house_wash', icon:'🏠', title:'House Wash', desc:'Soft wash siding & trim' },
+  { id:'driveway', icon:'🛣️', title:'Driveway', desc:'Concrete & walkways' },
+  { id:'roof', icon:'🏚️', title:'Roof Wash', desc:'Black streaks & algae' },
+  { id:'gutters', icon:'🪣', title:'Gutters', desc:'Clean out & brightening' },
+  { id:'junk', icon:'🗑️', title:'Junk Removal', desc:'Hauling & disposal' },
+  { id:'window_cleaning', icon:'🪟', title:'Windows', desc:'Interior & exterior' },
+  { id:'gutter_guards', icon:'🛡️', title:'Gutter Guards', desc:'Guard installation' },
   { id:'christmas_lights', icon:'🎄', title:'Christmas Lights', desc:'Roofline, trees & bushes' },
   { id:'permanent_lights', icon:'💡', title:'Permanent Lights', desc:'Year-round roofline lighting' }
 ];
@@ -721,6 +770,294 @@ function updateQuote() {
   $(id).addEventListener('change', updateQuote);
 });
 
+// ===== SplashQuote: trace-to-measure on a satellite map =====
+// Same tool as the customer form: tap corners for an area (tap the green dot to
+// close), or tap along a roofline / gutter for linear feet and add up runs.
+const FT2_PER_M2 = 10.7639, FT_PER_M = 3.28084;
+const fmtNum = n => Math.round(n).toLocaleString('en-US');
+const MEASURE_LIMITS = {
+  area:  { min: 20,  max: 20000, unit: 'sq ft' },
+  house: { min: 300, max: 12000, unit: 'sq ft' },
+  line:  { min: 10,  max: 1000,  unit: 'ln ft' }
+};
+let measureCtx = null;
+let mapsPromise = null;
+
+function loadMaps() {
+  if (mapsPromise) return mapsPromise;
+  mapsPromise = new Promise((resolve, reject) => {
+    if (window.google && window.google.maps && window.google.maps.geometry) return resolve(window.google.maps);
+    if (!MAPS_KEY) return reject(new Error('Maps key not configured'));
+    window.__gmapsReady = () => {
+      if (window.google && window.google.maps) resolve(window.google.maps);
+      else reject(new Error('Maps failed to initialize'));
+    };
+    const s = document.createElement('script');
+    s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(MAPS_KEY)
+          + '&libraries=geometry,places&callback=__gmapsReady&loading=async&v=weekly';
+    s.async = true;
+    s.onerror = () => reject(new Error('Maps script failed to load'));
+    document.head.appendChild(s);
+  });
+  mapsPromise.catch(() => { mapsPromise = null; });   // allow a retry after a failed load
+  return mapsPromise;
+}
+
+function openMeasure(opts) {
+  const noun = opts.noun || 'gutter';
+  $('measureHint').textContent =
+    opts.mode === 'house' ? 'Trace the outline of the house: tap each corner of the roof edges, then tap the green dot to close.'
+    : opts.mode === 'line' ? 'Tap along the ' + noun + ' from one end to the other. More on another side of the house? Tap "Add another ' + noun + ' run" and trace that one too. The footage adds up.'
+    : 'Tap each corner of the ' + opts.label.toLowerCase() + '. Tap the first (green) dot, or "Use this area", to finish.';
+  $('measureApplyBtn').textContent = opts.mode === 'line' ? 'Use this length' : 'Use this area';
+  $('measureNewRunBtn').style.display = opts.mode === 'line' ? '' : 'none';
+  $('measureNewRunBtn').textContent = '➕ Add another ' + noun + ' run';
+  $('measureReadout').textContent = 'Loading satellite map…';
+  $('quoteSide').classList.add('measuring');
+  $('measurePanel').classList.add('show');
+  $('quoteSide').scrollTop = 0;
+  window.scrollTo(0, 0);
+
+  loadMaps()
+    .then(maps => initMeasure(maps, opts))
+    .catch(err => {
+      console.warn('Measure tool unavailable:', err);
+      closeMeasure();
+      alert('The satellite map could not load right now. Type the footage in the box instead.');
+    });
+}
+
+function initMeasure(maps, opts) {
+  const pd = window._propertyData || {};
+  let center = { lat: 42.49, lng: -83.03 };   // Warren, MI
+  let zoom = 14;
+  if (pd.lat && pd.lng) { center = { lat: +pd.lat, lng: +pd.lng }; zoom = 20; }
+
+  const map = new maps.Map($('measureMap'), {
+    center, zoom, mapTypeId: 'hybrid', tilt: 0, gestureHandling: 'greedy',
+    disableDefaultUI: true, zoomControl: true, clickableIcons: false, maxZoom: 22
+  });
+  const poly = opts.mode === 'line'
+    ? new maps.Polyline({ map, editable: false, clickable: false, strokeColor: '#4a9eff', strokeWeight: 3 })
+    : new maps.Polygon({ map, editable: false, clickable: false, strokeColor: '#4a9eff', strokeWeight: 2, fillColor: '#4a9eff', fillOpacity: 0.20 });
+
+  measureCtx = Object.assign({}, opts, { maps, map, poly, path: poly.getPath(), markers: [], runs: [] });
+  map.addListener('click', e => addMeasurePoint(e.latLng));
+
+  // No coordinates from a Look Up yet: center on whatever address is typed.
+  if (!(pd.lat && pd.lng)) {
+    const addr = $('address').value.trim();
+    if (addr.length >= 8) {
+      try {
+        new maps.Geocoder().geocode({ address: addr }, (res, status) => {
+          if (status === 'OK' && res && res[0]) {
+            map.setCenter(res[0].geometry.location);
+            map.setZoom(res[0].geometry.location_type === 'ROOFTOP' ? 20 : 19);
+          }
+        });
+      } catch (e) {}
+    }
+  }
+  try { setupMeasureSearch(maps, map); } catch (e) { /* search is optional */ }
+  updateMeasureReadout();
+}
+
+function vertexIcon(maps, isFirst) {
+  return { path: maps.SymbolPath.CIRCLE, scale: isFirst ? 7 : 5, fillColor: isFirst ? '#4ade80' : '#4a9eff', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 };
+}
+
+function addMeasurePoint(latLng) {
+  if (!measureCtx) return;
+  const maps = measureCtx.maps;
+  measureCtx.path.push(latLng);
+  const isFirst = measureCtx.markers.length === 0 && measureCtx.mode !== 'line';
+  const marker = new maps.Marker({
+    position: latLng, map: measureCtx.map, icon: vertexIcon(maps, isFirst),
+    clickable: isFirst, cursor: isFirst ? 'pointer' : 'default', zIndex: isFirst ? 999 : 1,
+    title: isFirst ? 'Tap to close the shape' : ''
+  });
+  if (isFirst) marker.addListener('click', () => { if (measureCtx && measureCtx.path.getLength() >= 3) measureApply(); });
+  measureCtx.markers.push(marker);
+  updateMeasureReadout();
+}
+
+// Address search inside the panel. Uses the NEW Places API element only; the
+// legacy SearchBox/Autocomplete widgets are not available to this project.
+function setupMeasureSearch(maps, map) {
+  const wrap = $('measureSearchWrap');
+  wrap.innerHTML = '';
+  if (maps.places && maps.places.PlaceAutocompleteElement) {
+    const pac = new maps.places.PlaceAutocompleteElement();
+    try { pac.setAttribute('placeholder', 'Search an address…'); } catch (e) {}
+    pac.style.width = '100%';
+    wrap.appendChild(pac);
+    const onSelect = async (ev) => {
+      try {
+        const pred = ev.placePrediction || (ev.detail && ev.detail.placePrediction);
+        const place = pred ? pred.toPlace() : (ev.place || (ev.detail && ev.detail.place));
+        if (!place) return;
+        if (place.fetchFields) await place.fetchFields({ fields: ['location', 'viewport'] });
+        if (place.viewport) map.fitBounds(place.viewport);
+        else if (place.location) { map.setCenter(place.location); map.setZoom(20); }
+      } catch (e) {}
+    };
+    pac.addEventListener('gmp-select', onSelect);
+    pac.addEventListener('gmp-placeselect', onSelect);
+    return;
+  }
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.placeholder = 'Search an address, then press Enter';
+  input.autocomplete = 'off';
+  wrap.appendChild(input);
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    try {
+      new maps.Geocoder().geocode({ address: q }, (res, status) => {
+        if (status === 'OK' && res && res[0]) {
+          const geo = res[0].geometry;
+          if (geo.viewport) map.fitBounds(geo.viewport);
+          else { map.setCenter(geo.location); map.setZoom(20); }
+        }
+      });
+    } catch (e) {}
+  });
+}
+
+function measureAreaFt2() {
+  if (!measureCtx || measureCtx.path.getLength() < 3) return 0;
+  return measureCtx.maps.geometry.spherical.computeArea(measureCtx.path) * FT2_PER_M2;
+}
+function lengthFt(path) {
+  if (!measureCtx || path.getLength() < 2) return 0;
+  return measureCtx.maps.geometry.spherical.computeLength(path.getArray()) * FT_PER_M;
+}
+function measureLineTotalFt() {
+  if (!measureCtx) return 0;
+  return measureCtx.runs.reduce((s, r) => s + lengthFt(r.path), 0) + lengthFt(measureCtx.path);
+}
+
+// Line mode: freeze the current run and start a new, disconnected one.
+function measureNewRun() {
+  if (!measureCtx || measureCtx.mode !== 'line') return;
+  if (measureCtx.path.getLength() < 2) { alert('Tap at least 2 points on this run before starting another.'); return; }
+  const maps = measureCtx.maps;
+  measureCtx.poly.setOptions({ strokeColor: '#4ade80' });
+  measureCtx.markers.forEach(m => m.setIcon(Object.assign(vertexIcon(maps, false), { fillColor: '#4ade80' })));
+  measureCtx.runs.push({ poly: measureCtx.poly, path: measureCtx.path, markers: measureCtx.markers });
+  const poly = new maps.Polyline({ map: measureCtx.map, editable: false, clickable: false, strokeColor: '#4a9eff', strokeWeight: 3 });
+  measureCtx.poly = poly;
+  measureCtx.path = poly.getPath();
+  measureCtx.markers = [];
+  updateMeasureReadout();
+}
+
+function updateMeasureReadout() {
+  if (!measureCtx) return;
+  const n = measureCtx.path.getLength();
+  const el = $('measureReadout');
+  if (measureCtx.mode === 'line') {
+    const runs = measureCtx.runs.length;
+    const total = measureLineTotalFt();
+    if (n < 2 && runs === 0) {
+      el.textContent = 'Tap the start of the ' + (measureCtx.noun || 'gutter') + ', then along it · ' + n + (n === 1 ? ' point' : ' points');
+    } else if (runs === 0) {
+      el.textContent = '≈ ' + fmtNum(total) + ' ln ft · ' + n + ' points';
+    } else {
+      el.textContent = '≈ ' + fmtNum(total) + ' ln ft total · ' + (runs + (n >= 2 ? 1 : 0)) + ' runs'
+        + (n >= 2 ? ' · this run ' + fmtNum(lengthFt(measureCtx.path)) + ' ft' : n === 1 ? ' · tap the next point' : ' · tap to start the next run');
+    }
+  } else {
+    el.textContent = n < 3 ? ('Tap at least 3 corners · ' + n + ' points')
+      : ('≈ ' + fmtNum(measureAreaFt2()) + ' sq ft · ' + n + ' pts · tap the green dot to close');
+  }
+}
+
+function measureUndo() {
+  if (!measureCtx) return;
+  if (!measureCtx.path.getLength()) {
+    // Current run is empty: reopen the previous run so its points can be undone too.
+    const prev = measureCtx.runs.pop();
+    if (!prev) return;
+    measureCtx.poly.setMap(null);
+    prev.poly.setOptions({ strokeColor: '#4a9eff' });
+    prev.markers.forEach(m => m.setIcon(vertexIcon(measureCtx.maps, false)));
+    measureCtx.poly = prev.poly; measureCtx.path = prev.path; measureCtx.markers = prev.markers;
+  }
+  measureCtx.path.pop();
+  const m = measureCtx.markers.pop();
+  if (m) m.setMap(null);
+  updateMeasureReadout();
+}
+function measureClear() {
+  if (!measureCtx) return;
+  measureCtx.runs.forEach(r => { r.poly.setMap(null); r.markers.forEach(m => m.setMap(null)); });
+  measureCtx.runs = [];
+  measureCtx.path.clear();
+  measureCtx.markers.forEach(m => m.setMap(null));
+  measureCtx.markers = [];
+  updateMeasureReadout();
+}
+
+function measureApply() {
+  if (!measureCtx) return;
+  const mode = measureCtx.mode;
+  const n = measureCtx.path.getLength();
+  const limits = MEASURE_LIMITS[mode] || MEASURE_LIMITS.area;
+  let value, checkVal;
+  if (mode === 'line') {
+    if (n < 2 && measureCtx.runs.length === 0) { alert('Tap at least 2 points along the ' + (measureCtx.noun || 'gutter') + ' first.'); return; }
+    value = checkVal = Math.round(measureLineTotalFt());
+  } else if (mode === 'house') {
+    if (n < 3) { alert('Trace at least 3 corners of the house first.'); return; }
+    const footprint = Math.round(measureAreaFt2());
+    value = Math.round(footprint * (+$('house_stories').value || 1));   // the Living Sq Ft box = footprint x stories
+    checkVal = footprint;
+  } else {
+    if (n < 3) { alert('Trace at least 3 corners of the area first.'); return; }
+    value = checkVal = Math.round(measureAreaFt2() / 10) * 10;
+  }
+  if (checkVal < limits.min || checkVal > limits.max) {
+    if (!confirm('That measures about ' + fmtNum(checkVal) + ' ' + limits.unit + ', which looks '
+      + (checkVal < limits.min ? 'very small' : 'very large') + '. Use it anyway?')) return;
+  }
+  const input = $(measureCtx.inputId);
+  if (input) input.value = value;
+  closeMeasure();
+  updateQuote();   // setting .value in code does not fire the input listeners
+}
+
+function closeMeasure() {
+  $('measurePanel').classList.remove('show');
+  $('quoteSide').classList.remove('measuring');
+  if (measureCtx) {
+    try {
+      measureCtx.markers.forEach(m => m.setMap(null));
+      measureCtx.runs.forEach(r => { r.poly.setMap(null); r.markers.forEach(m => m.setMap(null)); });
+      measureCtx.maps.event.clearInstanceListeners(measureCtx.map);
+      measureCtx.poly.setMap(null);
+    } catch (e) {}
+  }
+  measureCtx = null;
+  $('measureSearchWrap').innerHTML = '';
+}
+
+$('measureUndoBtn').addEventListener('click', measureUndo);
+$('measureNewRunBtn').addEventListener('click', measureNewRun);
+$('measureClearBtn').addEventListener('click', measureClear);
+$('measureCancelBtn').addEventListener('click', closeMeasure);
+$('measureCloseBtn').addEventListener('click', closeMeasure);
+$('measureApplyBtn').addEventListener('click', measureApply);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-measure-input]');
+  if (!b) return;
+  e.preventDefault();
+  openMeasure({ inputId: b.dataset.measureInput, mode: b.dataset.mode || 'area', label: b.dataset.label || 'area', noun: b.dataset.noun || 'gutter' });
+});
+
 // ===== Address Lookup =====
 async function lookupAddress() {
   const address = $('address').value.trim();
@@ -785,6 +1122,8 @@ $('resetBtn').addEventListener('click', () => {
 
 // ===== New Quote =====
 $('newQuoteBtn').addEventListener('click', () => {
+  closeMeasure();
+  window._propertyData = null;   // the next address must not open the map on the last one
   selectedServices.clear();
   document.querySelectorAll('.service-card').forEach(c => c.classList.remove('selected'));
   document.querySelectorAll('.service-detail').forEach(d => d.classList.remove('show'));
