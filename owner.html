@@ -334,6 +334,8 @@
           <textarea id="jobNotes" class="notes-area" placeholder="Add notes about this job..."></textarea>
         </div>
         <button class="copy-btn" id="copyQuoteBtn">Copy Quote to Clipboard</button>
+        <button class="copy-btn" id="sendCrmBtn" style="background:var(--accent);color:#fff;">Send to CRM</button>
+        <div class="field hint" style="font-size:11px;color:var(--muted);margin-top:8px;">Opens your CRM with this quote filled in. You pick the client there, then save it as a draft quote.</div>
       </div>
     </div>
 
@@ -685,22 +687,22 @@ function priceHouse(sqft, stories, level) {
   const ext = Math.round((peri * wallH * 1.15) / 50) * 50;
   const rate = CONFIG.services.house_wash?.rates?.[level] || 0.18;
   const base = Math.max(ext * rate, CONFIG.services.house_wash?.min_price || 275);
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'House Wash', details: ext.toLocaleString() + ' sq ft ext, ' + level };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'House Wash', details: ext.toLocaleString() + ' sq ft ext, ' + level };
 }
 function priceDriveway(sqft, level) {
   const rate = CONFIG.services.driveway?.rates?.[level] || 0.25;
   const base = Math.max(sqft * rate, CONFIG.services.driveway?.min_price || 150);
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Driveway', details: sqft + ' sq ft, ' + level };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Driveway', details: sqft + ' sq ft, ' + level };
 }
 function priceRoof(sqft, level) {
   const rate = CONFIG.services.roof?.rates?.[level] || 0.40;
   const base = Math.max(sqft * rate, CONFIG.services.roof?.min_price || 350);
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Roof Wash', details: sqft + ' sq ft, ' + level };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Roof Wash', details: sqft + ' sq ft, ' + level };
 }
 function priceGutters(lnft, type) {
   const rate = CONFIG.services.gutters?.rates?.[type] || 1.75;
   const base = Math.max(lnft * rate, CONFIG.services.gutters?.min_price || 150);
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Gutters', details: lnft + ' ln ft, ' + type };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Gutters', details: lnft + ' ln ft, ' + type };
 }
 function priceJunk(vol) {
   const t = CONFIG.services.junk?.tiers?.[vol] || { low: 150, high: 250 };
@@ -710,12 +712,12 @@ function priceWindows(count, type, level) {
   const key = type + '_' + level;
   const rate = CONFIG.services.window_cleaning?.rates?.[key] || 12;
   const base = Math.max(count * rate, CONFIG.services.window_cleaning?.min_price || 150);
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Windows', details: count + ' win, ' + (type==='both'?'int+ext':'ext') + ', ' + level };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Windows', details: count + ' win, ' + (type==='both'?'int+ext':'ext') + ', ' + level };
 }
 function priceGutterGuards(lnft, type) {
   const rate = CONFIG.services.gutter_guards?.rates?.[type] || 9;
   const base = Math.max(lnft * rate, CONFIG.services.gutter_guards?.min_price || 300);
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Gutter Guards', details: lnft + ' ln ft, ' + type.replace('_','-') };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Gutter Guards', details: lnft + ' ln ft, ' + type.replace('_','-') };
 }
 
 function pricePermanent(lnft, level) {
@@ -723,7 +725,7 @@ function pricePermanent(lnft, level) {
   const num = (v, d) => (typeof v === 'number' && !isNaN(v)) ? v : d;
   const rate = num((svc.rates || {})[level], level === 'no_track' ? 25 : 30);
   const base = Math.max(lnft * rate, num(svc.min_price, 2000));
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Permanent Lights', details: lnft + ' ln ft roofline, ' + (level === 'no_track' ? 'without tracks' : 'with tracks') };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Permanent Lights', details: lnft + ' ln ft roofline, ' + (level === 'no_track' ? 'without tracks' : 'with tracks') };
 }
 function priceChristmas(lnft, trees, bushes, wreaths) {
   const svc = CONFIG.services.christmas_lights || {}; const r = svc.rates || {};
@@ -734,7 +736,7 @@ function priceChristmas(lnft, trees, bushes, wreaths) {
   if (trees) parts.push(trees + (trees === 1 ? ' tree' : ' trees'));
   if (bushes) parts.push(bushes + (bushes === 1 ? ' bush' : ' bushes'));
   if (wreaths) parts.push(wreaths + (wreaths === 1 ? ' wreath' : ' wreaths'));
-  return { low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Christmas Lights', details: parts.join(', ') };
+  return { base: Math.round(base), low: Math.round(base * (1 - CONFIG.behavior.price_range_spread_low)), high: Math.round(base * (1 + CONFIG.behavior.price_range_spread_high)), label: 'Christmas Lights', details: parts.join(', ') };
 }
 
 function updateQuote() {
@@ -1170,6 +1172,32 @@ $('copyQuoteBtn').addEventListener('click', () => {
     btn.style.color = 'white';
     setTimeout(() => { btn.textContent = 'Copy Quote to Clipboard'; btn.style.background = ''; btn.style.color = ''; }, 2000);
   });
+});
+
+// ===== Send to CRM =====
+// Hands the quote on screen to the Restoration CRM. The quote is packed into the part of the CRM address
+// after the "#", which stays in the browser and is never sent to a server, so no key or password is needed
+// here: the CRM page only works once Dylan is signed in to it, and nothing is saved until he confirms there.
+const CRM_URL = 'https://restoration-crm.restoration-crm.workers.dev';
+const CRM_SERVICE_KEYS = {
+  'House Wash': 'house_wash', 'Driveway': 'driveway', 'Roof Wash': 'roof', 'Gutters': 'gutters', 'Junk Removal': 'junk',
+  'Windows': 'window_cleaning', 'Gutter Guards': 'gutter_guards', 'Christmas Lights': 'christmas_lights', 'Permanent Lights': 'permanent_lights'
+};
+$('sendCrmBtn').addEventListener('click', () => {
+  const q = window._quoteData;
+  if (!q || !q.lines.length) { alert('Select services first.'); return; }
+  // The bundle discount travels as a percent, not as a line, so the CRM can apply it its own way.
+  const lines = q.lines.filter(l => l.low >= 0).map(l => ({ key: CRM_SERVICE_KEYS[l.label] || '', label: l.label, details: l.details, low: l.low, base: l.base || null, high: l.high }));
+  const discounted = q.lines.some(l => l.low < 0);
+  const payload = {
+    v: 1,
+    address: $('address').value.trim(),
+    notes: $('jobNotes').value.trim(),
+    discountPct: discounted ? (CONFIG.behavior.bundle_discount_percent || 0) : 0,
+    lines
+  };
+  const packed = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  window.open(CRM_URL + '/quotes/import#' + packed, '_blank', 'noopener');
 });
 
 // ===== Jobber Integration =====
